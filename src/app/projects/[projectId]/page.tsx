@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { UploadForm } from "@/components/upload-form";
+import { findProject } from "@/server/auth/access";
+import { getSession } from "@/server/auth/session";
+import { listVersions } from "@/server/documents/versions";
+
+export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const user = await getSession();
+  if (!user) redirect("/login");
+  const { projectId } = await params;
+  const project = await findProject(user.organisationId, projectId);
+  if (!project) notFound();
+  if (user.role === "MARKETING") redirect("/projects");
+
+  const versions = await listVersions(user.organisationId, projectId);
+  return (
+    <main>
+      <Link href="/projects">All projects</Link>
+      <h1>{project.name}</h1>
+      {user.role === "DESIGNER" && <UploadForm projectId={project.id} />}
+      <section className="space-y-3">
+        <h2>Version history</h2>
+        {versions.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse bg-white text-left">
+              <thead className="bg-slate-100"><tr>
+                <th className="p-3">Version</th><th className="p-3">File</th>
+                <th className="p-3">Uploader</th><th className="p-3">Uploaded (UTC)</th>
+              </tr></thead>
+              <tbody>{versions.map(version => (
+                <tr key={version.id} className="border-b border-slate-200">
+                  <td className="p-3">{version.versionNumber}{version.id === project.currentVersionId && " · Current"}</td>
+                  <td className="p-3">{version.fileName}</td><td className="p-3">{version.uploader.name}</td>
+                  <td className="p-3"><time dateTime={version.uploadedAt.toISOString()}>{version.uploadedAt.toISOString().slice(0, 16).replace("T", " ")}</time></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p>No versions uploaded yet.</p>}
+      </section>
+    </main>
+  );
+}

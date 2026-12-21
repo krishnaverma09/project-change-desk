@@ -31,15 +31,16 @@ model Organisation {
 }
 
 model User {
-  id             String       @id @default(cuid())
+  id             String            @id @default(cuid())
   organisationId String
-  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  organisation   Organisation      @relation(fields: [organisationId], references: [id])
   name           String
-  email          String       @unique
+  email          String            @unique
   passwordHash   String
   role           Role
   department     Department?
   sessions       Session[]
+  uploads        DocumentVersion[]
 
   @@unique([organisationId, id])
 }
@@ -56,10 +57,32 @@ model Session {
 }
 
 model Project {
-  id             String       @id @default(cuid())
-  organisationId String
-  organisation   Organisation @relation(fields: [organisationId], references: [id])
-  name           String
+  id               String            @id @default(cuid())
+  organisationId   String
+  organisation     Organisation      @relation(fields: [organisationId], references: [id])
+  name             String
+  currentVersionId String?
+  currentVersion   DocumentVersion?  @relation("CurrentVersion", fields: [organisationId, id, currentVersionId], references: [organisationId, projectId, id], onDelete: Restrict)
+  versions         DocumentVersion[] @relation("ProjectVersions")
 
   @@unique([organisationId, id])
+}
+
+model DocumentVersion {
+  id             String    @id @default(cuid())
+  organisationId String
+  projectId      String
+  project        Project   @relation("ProjectVersions", fields: [organisationId, projectId], references: [organisationId, id])
+  uploaderId     String
+  uploader       User      @relation(fields: [organisationId, uploaderId], references: [organisationId, id])
+  versionNumber  Int
+  fileName       String
+  mediaType      String
+  originalBytes  Bytes
+  extractedText  String
+  uploadedAt     DateTime  @default(now())
+  currentFor     Project[] @relation("CurrentVersion")
+
+  @@unique([organisationId, projectId, id])
+  @@unique([organisationId, projectId, versionNumber])
 }

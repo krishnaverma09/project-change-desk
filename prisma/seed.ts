@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { readFile } from "node:fs/promises";
 import { db } from "../src/server/db";
 import { hashPassword } from "../src/server/auth/password";
 
@@ -22,12 +23,13 @@ async function seed() {
     }
     return { ...account, passwordHash: await hashPassword(password) };
   }));
+  const betaBrief = await readFile(new URL("../fixtures/beta-project-b-v1.txt", import.meta.url));
   await db.$transaction(async (tx) => {
     for (const { projectId, projectName, ...config } of organisations) {
       const organisation = await tx.organisation.upsert({
         where: { slug: config.slug }, create: config, update: config,
       });
-      await tx.project.upsert({
+      const project = await tx.project.upsert({
         where: { organisationId_id: { organisationId: organisation.id, id: projectId } },
         create: { id: projectId, name: projectName, organisationId: organisation.id },
         update: { name: projectName },
@@ -39,15 +41,33 @@ async function seed() {
         if (existing && existing.organisationId !== organisation.id) {
           throw new Error(`Seed email already belongs to another organisation: ${account.email}`);
         }
-        await tx.user.upsert({
+        const savedUser = await tx.user.upsert({
           where: { email: account.email },
           create: { ...account, organisationId: organisation.id },
           update: account,
         });
+        if (config.slug === "beta" && !project.currentVersionId) {
+          const baseline = await tx.documentVersion.create({
+            data: {
+              organisationId: organisation.id,
+              projectId,
+              uploaderId: savedUser.id,
+              versionNumber: 1,
+              fileName: "beta-project-b-v1.txt",
+              mediaType: "text/plain",
+              originalBytes: betaBrief,
+              extractedText: betaBrief.toString("utf8").trim(),
+            },
+          });
+          await tx.project.update({
+            where: { organisationId_id: { organisationId: organisation.id, id: projectId } },
+            data: { currentVersionId: baseline.id },
+          });
+        }
       }
     }
   });
-  console.log("Seeded Alpha, Beta, two projects, and four demo users.");
+  console.log("Seeded Alpha, Beta, two projects, four demo users, and the Beta baseline.");
 }
 
 try {

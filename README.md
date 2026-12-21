@@ -29,3 +29,9 @@ Sign in as Alpha Designer and verify that the project screen shows Cedar Heights
 Next.js reads the session cookie server-side. The session and its associated user determine the organisation, role, and department. Prisma matches project lookups on both organisation and project IDs. The project endpoint takes the organisation ID from the signed-in session.
 
 Run `npm run typecheck` and `npm run lint` for static checks.
+
+## Document uploads
+
+Sign in as Alpha Designer, open Cedar Heights, and upload `fixtures/alpha-project-a-v1.txt`, followed by `fixtures/alpha-project-a-v2.txt`. The history lists both versions. Version 1 remains current until a later version is approved. Beta's first version is seeded from its fixture.
+
+Uploads accept UTF-8 TXT or text-based PDF. The file limit is 2 MiB. Extracted text is limited to 20,000 characters and PDFs to 30 pages. Scanned PDFs require an external OCR step before upload.

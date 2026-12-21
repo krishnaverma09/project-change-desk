@@ -2,7 +2,7 @@
 
 A document review workspace for real-estate teams. Designers upload project briefs, Groq identifies changes and quotes the supporting text, and reviewers decide which revisions become current. Marketing and Sales receive in-app notifications for approved changes that affect their departments.
 
-[Protected Vercel Preview](https://project-change-desk-kpvwxiipn-krishnaverma09s-projects.vercel.app) · [30-minute demo script](docs/demo-script.md) · [Frontend design and verification](docs/frontend-design.md)
+[Protected Vercel Preview](https://project-change-desk-kpvwxiipn-krishnaverma09s-projects.vercel.app) · [Demo walkthrough](#walk-through-the-eight-features)
 
 The assessment uses fictional briefs and two independent organisations, Alpha and Beta. The Preview requires Vercel access before application sign-in. The live comparison uses Groq. If the assessment requires the provider named in its brief, confirm that the evaluator accepts Groq.
 
@@ -27,18 +27,22 @@ Open [the local workspace](http://localhost:3000).
 | `GROQ_MODEL` | A model that supports strict JSON Schema in Groq Chat Completions. The example uses `openai/gpt-oss-20b` on Groq. |
 | `ONBOARD_REVIEWER_PASSWORD` | Initial reviewer password used only by the organisation onboarding command. |
 
-Keep credentials in your local environment or Vercel Secrets. The repository includes placeholders in `.env.example`.
+Keep database credentials and API keys in your local environment or Vercel Secrets. See `.env.example` for the expected variable names.
 
 ### Demo accounts
 
-Account	Role	Email	Password
-Alpha Designer	DESIGNER	designer@alpha.example	L-QJtjfdlSdqs2QKwZVojd2a
-Alpha Reviewer	REVIEWER	reviewer@alpha.example	SWX5T7iQT8rL25QPyJ7cvNfE
-Alpha Marketing	MARKETING	marketing@alpha.example	U3abVwLjdMnXikOjp7Ecw4-M
-Beta Reviewer	REVIEWER	reviewer@beta.example	5HhoRhqHF7xHKH5xAhfOBp3v
+> **Demo credentials.** These accounts are for the hosted synthetic assessment workspace.
 
+| Account | Role | Email | Password |
+| --- | --- | --- | --- |
+| Alpha Designer | `DESIGNER` | `designer@alpha.example` | `L-QJtjfdlSdqs2QKwZVojd2a` |
+| Alpha Reviewer | `REVIEWER` | `reviewer@alpha.example` | `SWX5T7iQT8rL25QPyJ7cvNfE` |
+| Alpha Marketing | `MARKETING` | `marketing@alpha.example` | `U3abVwLjdMnXikOjp7Ecw4-M` |
+| Beta Reviewer | `REVIEWER` | `reviewer@beta.example` | `5HhoRhqHF7xHKH5xAhfOBp3v` |
 
-The four assessment accounts are required for seeding. Set `ALPHA_SALES_PASSWORD` before running the seed to include Sales in a fresh database. Sign out between roles or use separate browser profiles. Tabs in the same profile share the application session.
+For local seeding, set the corresponding password variables in `.env` as listed in `.env.example`. To include the optional Sales tester, set `ALPHA_SALES_PASSWORD` before seeding and sign in as `sales@alpha.example` using that value.
+
+Sign out between roles or use separate browser profiles. Tabs in the same profile share the application session.
 
 > **Updating an existing database**
 >
@@ -98,7 +102,7 @@ npm run typecheck
 npm run build
 ```
 
-The last verification passed all **16 Vitest tests**, lint, TypeScript and the production build. A separate Chrome run tested all eight features against live Groq and a disposable database. A read-only Chrome check on the protected Preview verified the seeded logins, role restrictions, organisation isolation, and demo baselines. See the [verification checkpoint](PROJECT_PROGRESS.md) for scope and results.
+The last verification passed all **16 Vitest tests**, lint, TypeScript and the production build. A separate Chrome run tested all eight features against live Groq and a disposable database. A read-only Chrome check on the protected Preview verified the seeded logins, role restrictions, organisation isolation, and demo baselines.
 
 ## Deploy to Vercel and Neon
 

@@ -2,7 +2,7 @@
 
 ## Preparation
 
-Use a fresh migrated demo database. Run the seed so Beta has v1 and Alpha starts with a project ready for uploads. Configure the server-side model and key. OpenAI is the assessment default. For a Groq demonstration, disclose the provider during the walkthrough and configure it using the README. Keep the four demo passwords in a secure channel. Have a local run ready and know which checks were made with the mocked provider.
+Use a fresh migrated demo database. Run the seed so Beta has v1 and Alpha starts with a project ready for uploads. Configure the server-side Groq model and key using the README. Disclose the provider during the walkthrough. Keep the four demo passwords in a secure channel. Have a local run ready and know which checks were made with the mocked provider.
 
 ## 0–5 minutes · Architecture
 
@@ -45,6 +45,6 @@ await fetch("/api/projects/project-a/changes/<change-set-id>/decision", {
 
 ## Implementation record
 
-Local implementation and verification took approximately 0.45 hours of elapsed time after plan approval. Local tests used PostgreSQL and mocked OpenAI. The protected Vercel Preview was tested end to end with Neon and live Groq. The Alpha fixture comparison returned the three expected changes and omitted apartment mix. Approval advanced the current version, and Marketing received and acknowledged an alert. Cross-organisation requests returned 404, the wrong role received 403, and repeated approval returned 409.
+Local implementation and verification took approximately 0.45 hours of elapsed time after plan approval. Local tests use PostgreSQL and stub the Groq HTTP boundary. The protected Vercel Preview was tested end to end with Neon and live Groq. The Alpha fixture comparison returned the three expected changes and omitted apartment mix. Approval advanced the current version, and Marketing received and acknowledged an alert. Cross-organisation requests returned 404, the wrong role received 403, and repeated approval returned 409.
 
-For the assessment, open the [protected Preview](https://project-change-desk-pnexg30z3-krishnaverma09s-projects.vercel.app). Verify that Alpha has no uploaded versions and Beta has its seeded baseline before starting. Arrange evaluator access and share demo account details through a private channel if the evaluator needs to sign in. The hosted demo uses Groq; confirm that the evaluator accepts this for the assessment's OpenAI requirement.
+For the assessment, open the [protected Preview](https://project-change-desk-kpvwxiipn-krishnaverma09s-projects.vercel.app). Verify that Alpha has no uploaded versions and Beta has its seeded baseline before starting. Arrange evaluator access and share demo account details through a private channel if the evaluator needs to sign in. The hosted demo uses Groq; confirm that the evaluator accepts Groq for the assessment’s named-provider requirement.

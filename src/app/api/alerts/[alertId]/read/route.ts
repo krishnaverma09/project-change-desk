@@ -8,7 +8,7 @@ export function POST(request: Request, context: { params: Promise<{ alertId: str
     requireSameOrigin(request);
     const user = await requireSession();
     const { alertId } = await context.params;
-    requireRole(user, "DESIGNER", "REVIEWER", "MARKETING");
+    requireRole(user, "DESIGNER", "REVIEWER", "MARKETING", "SALES");
     await readAlert(user, alertId);
     return NextResponse.redirect(new URL("/alerts", request.url), 303);
   });

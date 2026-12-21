@@ -11,7 +11,7 @@ export async function hashPassword(password: string) {
 
 export async function verifyPassword(password: string, stored: string) {
   const [salt, hash] = stored.split(":");
-  if (!salt || !hash || hash.length !== 128) return false;
+  if (!salt || !hash || !/^[0-9a-f]{32}$/i.test(salt) || !/^[0-9a-f]{128}$/i.test(hash)) return false;
   const actual = await derive(password, salt, 64) as Buffer;
   return timingSafeEqual(actual, Buffer.from(hash, "hex"));
 }

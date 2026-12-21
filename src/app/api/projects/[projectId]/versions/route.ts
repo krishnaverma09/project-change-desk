@@ -26,10 +26,26 @@ export function POST(request: Request, context: Context) {
     const { projectId } = await context.params;
     await requireProject(user.organisationId, projectId);
     requireRole(user, "DESIGNER");
-    if (Number(request.headers.get("content-length")) > maxFileBytes + 64 * 1024) {
+    const requestLimit = maxFileBytes + 64 * 1024;
+    if (Number(request.headers.get("content-length")) > requestLimit) {
       throw new HttpError(413, "Files may be up to 2 MiB.");
     }
-    const form = await request.formData().catch(() => null);
+    let bytes = 0;
+    let exceeded = false;
+    // Enforce the same limit when the client does not send Content-Length.
+    const stream = request.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        bytes += chunk.byteLength;
+        if (bytes > requestLimit) {
+          exceeded = true;
+          controller.error(new Error("Upload request exceeds the size limit"));
+        } else {
+          controller.enqueue(chunk);
+        }
+      },
+    }));
+    const form = await new Response(stream, { headers: request.headers }).formData().catch(() => null);
+    if (exceeded) throw new HttpError(413, "Files may be up to 2 MiB.");
     const file = form?.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "Select a document to upload.");
     const version = await saveDocument(user, projectId, await extractDocument(file));

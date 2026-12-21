@@ -17,13 +17,6 @@ vi.mock("next/headers", () => ({
     };
   },
 }));
-vi.mock("openai", () => ({
-  default: class {
-    static APIConnectionTimeoutError = class extends Error {};
-    responses = { create: createResponse };
-  },
-}));
-
 const origin = "http://change-desk.test";
 const password = "synthetic-test-account-password";
 const v1 = readFileSync(new URL("../fixtures/alpha-project-a-v1.txt", import.meta.url), "utf8");
@@ -35,18 +28,19 @@ const mockChanges = [
   { field: "Sales gallery opening", oldValue: "15 March 2027", newValue: "22 March 2027", oldEvidence: "Sales gallery opening: 15 March 2027.", newEvidence: "Sales gallery opening: 22 March 2027." },
 ];
 const mockOutput = {
-  status: "completed",
-  output_text: JSON.stringify({
+  choices: [{ finish_reason: "stop", message: { content: JSON.stringify({
     changes: mockChanges.map(change => ({
-      ...change, certainty: "inferred", affectedDepartments, suggestedAction: "Update marketing and sales material.",
+      ...change, certainty: "inferred", confidence: "high", affectedDepartments, suggestedAction: "Update marketing and sales material.",
     })),
-  }),
+  }) } }],
 };
 
 type Cookies = Map<string, string>;
 let db: typeof import("@/server/db").db;
 let login: typeof import("@/app/api/auth/login/route").POST;
 let readProject: typeof import("@/app/api/projects/[projectId]/route").GET;
+let downloadVersion: typeof import("@/app/api/projects/[projectId]/versions/[versionId]/route").GET;
+let logout: typeof import("@/app/api/auth/logout/route").POST;
 let uploadVersion: typeof import("@/app/api/projects/[projectId]/versions/route").POST;
 let postDecision: typeof import("@/app/api/projects/[projectId]/changes/[changeSetId]/decision/route").POST;
 let retryComparison: typeof import("@/app/api/projects/[projectId]/changes/[changeSetId]/retry/route").POST;
@@ -80,8 +74,12 @@ async function signIn(organisationId: string, role: Role, department: Department
 }
 
 async function upload(jar: Cookies, projectId: string, text: string) {
+  return uploadFile(jar, projectId, new File([text], "brief.txt", { type: "text/plain" }));
+}
+
+async function uploadFile(jar: Cookies, projectId: string, file: File) {
   const form = new FormData();
-  form.set("file", new File([text], "brief.txt", { type: "text/plain" }));
+  form.set("file", file);
   return cookiesByRequest.run(jar, () => uploadVersion(post("/versions", form), {
     params: Promise.resolve({ projectId }),
   }));
@@ -93,13 +91,33 @@ function decision(jar: Cookies, projectId: string, changeSetId: string, action =
   }));
 }
 
+function makePdf(contents: string) {
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 100] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${contents.length} >>\nstream\n${contents}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return String(offset).padStart(10, "0") + " 00000 n \n";
+  });
+  const xref = pdf.length;
+  return pdf + `xref\n0 6\n0000000000 65535 f \n${offsets.join("")}trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n${xref}\n%%EOF\n`;
+}
+
 describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route handlers", () => {
   beforeAll(async () => {
     vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
-    vi.stubEnv("AI_PROVIDER", "openai");
-    vi.stubEnv("OPENAI_API_KEY", "mock-key");
-    vi.stubEnv("OPENAI_MODEL", "mock-model");
+    vi.stubEnv("GROQ_API_KEY", "mock-key");
+    vi.stubEnv("GROQ_MODEL", "mock-model");
+    vi.stubGlobal("fetch", createResponse);
     ({ db } = await import("@/server/db"));
+    ({ GET: downloadVersion } = await import("@/app/api/projects/[projectId]/versions/[versionId]/route"));
+    ({ POST: logout } = await import("@/app/api/auth/logout/route"));
     ({ POST: login } = await import("@/app/api/auth/login/route"));
     ({ GET: readProject } = await import("@/app/api/projects/[projectId]/route"));
     ({ POST: uploadVersion } = await import("@/app/api/projects/[projectId]/versions/route"));
@@ -109,12 +127,46 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
     ({ POST: markRead } = await import("@/app/api/alerts/[alertId]/read/route"));
     const { hashPassword } = await import("@/server/auth/password");
     passwordHash = await hashPassword(password);
-    createResponse.mockResolvedValue(mockOutput);
+    createResponse.mockImplementation(async () => Response.json(mockOutput));
   });
 
   afterAll(async () => {
     await db?.$disconnect();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("validates uploads, preserves originals, and revokes a session on logout", async () => {
+    const alpha = await createTenant("uploads");
+    const beta = await createTenant("uploads-beta");
+    const designer = await signIn(alpha.organisation.id, "DESIGNER");
+    const marketer = await signIn(alpha.organisation.id, "MARKETING", "MARKETING");
+    const outsider = await signIn(beta.organisation.id, "REVIEWER");
+    const projectId = alpha.project.id;
+    const text = await upload(designer.jar, projectId, v1);
+    expect(text.status).toBe(201);
+    const original = await text.json();
+    const pdf = await uploadFile(designer.jar, projectId, new File([makePdf("BT /F1 12 Tf 10 40 Td (Cedar Heights) Tj ET")], "brief.pdf", { type: "application/pdf" }));
+    expect(pdf.status).toBe(201);
+    const revised = await pdf.json();
+    expect((await db.documentVersion.findUniqueOrThrow({ where: { id: revised.id } })).extractedText).toContain("Cedar Heights");
+
+    expect((await uploadFile(designer.jar, projectId, new File([], "empty.txt"))).status).toBe(400);
+    expect((await uploadFile(designer.jar, projectId, new File(["image"], "image.png", { type: "image/png" }))).status).toBe(415);
+    expect((await uploadFile(designer.jar, projectId, new File([makePdf("")], "scan.pdf", { type: "application/pdf" }))).status).toBe(400);
+    expect((await uploadFile(designer.jar, projectId, new File([new Uint8Array(2 * 1024 * 1024 + 1)], "large.txt"))).status).toBe(413);
+    const history = await db.documentVersion.findMany({ where: { organisationId: alpha.organisation.id, projectId }, orderBy: { versionNumber: "asc" } });
+    expect(history.map(version => version.versionNumber)).toEqual([1, 2]);
+
+    const getOriginal = (jar: Cookies) => cookiesByRequest.run(jar, () => downloadVersion(new Request(origin + "/download"), {
+      params: Promise.resolve({ projectId, versionId: original.id }),
+    }));
+    expect(await (await getOriginal(designer.jar)).text()).toBe(v1);
+    expect((await getOriginal(marketer.jar)).status).toBe(403);
+    expect((await getOriginal(outsider.jar)).status).toBe(404);
+    const copiedCookie = new Map(designer.jar);
+    expect((await cookiesByRequest.run(designer.jar, () => logout(post("/logout")))).status).toBe(303);
+    expect((await getOriginal(copiedCookie)).status).toBe(401);
   });
 
   it("returns 404 across tenants, 403 for same-tenant non-reviewers, and 401 without a session", async () => {
@@ -133,6 +185,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
     expect((await decision(betaReviewer.jar, alpha.project.id, revision.changeSetId)).status).toBe(404);
     expect((await decision(betaReviewer.jar, beta.project.id, revision.changeSetId)).status).toBe(404);
     expect((await decision(designer.jar, alpha.project.id, revision.changeSetId)).status).toBe(403);
+    const marketing = await signIn(alpha.organisation.id, "MARKETING", "MARKETING");
+    expect((await decision(marketing.jar, alpha.project.id, revision.changeSetId)).status).toBe(403);
     expect(await db.decision.count({ where: { organisationId: alpha.organisation.id } })).toBe(0);
   });
 
@@ -141,6 +195,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
     const designer = await signIn(organisation.id, "DESIGNER", "DESIGN");
     const reviewer = await signIn(organisation.id, "REVIEWER");
     const marketing = await signIn(organisation.id, "MARKETING", "MARKETING");
+    const sales = await signIn(organisation.id, "SALES", "SALES");
+    const beta = await createTenant("outside-approval");
+    const betaReviewer = await signIn(beta.organisation.id, "REVIEWER");
     const marketingTwo = await signIn(organisation.id, "MARKETING", "MARKETING");
     const baseline = await (await upload(designer.jar, project.id, v1)).json();
     const revision = await (await upload(designer.jar, project.id, v2)).json();
@@ -167,6 +224,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
     const [marketingAlert, salesAlert] = alerts;
     const read = (jar: Cookies, alertId: string) => cookiesByRequest.run(jar, () => markRead(post("/read"), { params: Promise.resolve({ alertId }) }));
     expect((await read(marketing.jar, salesAlert.id)).status).toBe(403);
+    expect((await read(betaReviewer.jar, salesAlert.id)).status).toBe(404);
+    expect(await (await cookiesByRequest.run(sales.jar, approvedFeed)).json()).toHaveLength(1);
+    expect(await (await cookiesByRequest.run(betaReviewer.jar, approvedFeed)).json()).toEqual([]);
     expect((await read(marketing.jar, marketingAlert.id)).status).toBe(303);
     expect((await read(marketing.jar, marketingAlert.id)).status).toBe(303);
     expect(await db.alertRead.findMany({ where: { organisationId: organisation.id }, select: { userId: true } }))
@@ -174,6 +234,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
     const { listAlerts } = await import("@/server/alerts/queries");
     const secondInbox = await listAlerts(marketingTwo.user);
     expect(secondInbox[0].reads).toEqual([]);
+    expect((await listAlerts(sales.user)).map(alert => alert.department)).toEqual(["SALES"]);
 
     const feed = await (await cookiesByRequest.run(marketing.jar, approvedFeed)).json();
     expect(feed).toHaveLength(1);
@@ -196,19 +257,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
     expect((await db.project.findUniqueOrThrow({ where: { id: project.id } })).currentVersionId).toBe(baseline.id);
     expect(await db.alert.count({ where: { organisationId: organisation.id } })).toBe(0);
     expect(await db.decision.findFirst({ where: { organisationId: organisation.id } })).toMatchObject({ action: "REJECT", comment: null });
+    expect(await (await cookiesByRequest.run(reviewer.jar, approvedFeed)).json()).toEqual([]);
   });
 
   it("preserves a failed upload and retries it without creating another version", async () => {
     const { organisation, project } = await createTenant("retry");
     const designer = await signIn(organisation.id, "DESIGNER");
     await upload(designer.jar, project.id, v1);
-    const { default: OpenAI } = await import("openai");
-    createResponse.mockRejectedValueOnce(new OpenAI.APIConnectionTimeoutError());
+    createResponse.mockRejectedValueOnce(new DOMException("Elapsed", "TimeoutError"));
     const failed = await (await upload(designer.jar, project.id, v2)).json();
     expect(failed.comparison).toMatchObject({ status: "FAILED", failureReason: expect.stringContaining("timed out") });
-    const retry = await cookiesByRequest.run(designer.jar, () => retryComparison(post("/retry"), {
+    const tryAgain = () => cookiesByRequest.run(designer.jar, () => retryComparison(post("/retry"), {
       params: Promise.resolve({ projectId: project.id, changeSetId: failed.changeSetId }),
     }));
+    createResponse.mockResolvedValueOnce(new Response(null, { status: 429 }));
+    expect(await (await tryAgain()).json()).toMatchObject({ status: "FAILED", failureReason: expect.stringContaining("usage limit") });
+    const retry = await tryAgain();
     expect(await retry.json()).toEqual({ status: "PENDING_REVIEW", failureReason: null });
     expect(await db.documentVersion.count({ where: { organisationId: organisation.id, projectId: project.id } })).toBe(2);
   });
@@ -219,7 +283,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
     await upload(designer.jar, project.id, v1);
 
     const started = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<typeof mockOutput>();
+    const release = Promise.withResolvers<Response>();
     createResponse.mockImplementationOnce(() => {
       started.resolve();
       return release.promise;
@@ -230,7 +294,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route h
       const newer = await (await upload(designer.jar, project.id, v2)).json();
       expect(newer.comparison.status).toBe("PENDING_REVIEW");
     } finally {
-      release.resolve(mockOutput);
+      release.resolve(Response.json(mockOutput));
       await waiting;
     }
 

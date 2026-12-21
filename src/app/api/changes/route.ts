@@ -5,7 +5,7 @@ import { listApprovedChanges } from "@/server/review/queries";
 export function GET() {
   return handleRequest(async () => {
     const user = await requireSession();
-    requireRole(user, "DESIGNER", "REVIEWER", "MARKETING");
+    requireRole(user, "DESIGNER", "REVIEWER", "MARKETING", "SALES");
     return Response.json(await listApprovedChanges(user));
   });
 }

@@ -31,7 +31,7 @@ export async function startSession(user: { id: string; organisationId: string })
 
 export async function getSession() {
   const token = (await cookies()).get(sessionCookie)?.value;
-  if (!token) return null;
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const session = await db.session.findUnique({
     where: { tokenHash: tokenHash(token) },
     select: {

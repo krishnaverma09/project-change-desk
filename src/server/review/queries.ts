@@ -1,5 +1,5 @@
 import { db } from "@/server/db";
-import type { Department, Role } from "@/generated/prisma/enums";
+import type { Role } from "@/generated/prisma/enums";
 
 export function listReviewQueue(organisationId: string) {
   return db.changeSet.findMany({
@@ -26,7 +26,7 @@ export function getReview(organisationId: string, changeSetId: string) {
         orderBy: [{ field: "asc" }, { id: "asc" }],
         select: {
           id: true, field: true, oldValue: true, newValue: true, oldEvidence: true, newEvidence: true,
-          affectedDepartments: true, certainty: true, suggestedAction: true,
+          affectedDepartments: true, certainty: true, confidence: true, suggestedAction: true,
         },
       },
       decision: {
@@ -39,15 +39,17 @@ export function getReview(organisationId: string, changeSetId: string) {
   });
 }
 
-export function listApprovedChanges(user: { organisationId: string; role: Role; department: Department | null }) {
-  const itemFilter = user.role === "MARKETING"
-    ? { affectedDepartments: { has: user.department ?? "MARKETING" } }
+export function listApprovedChanges(user: { organisationId: string; role: Role }) {
+  const { role } = user;
+  const departmentViewer = role === "MARKETING" || role === "SALES";
+  const itemFilter = departmentViewer
+    ? { affectedDepartments: { has: role } }
     : {};
   return db.decision.findMany({
     where: {
       organisationId: user.organisationId,
       action: "APPROVE",
-      changeSet: { status: "APPROVED", ...(user.role === "MARKETING" ? { items: { some: itemFilter } } : {}) },
+      changeSet: { status: "APPROVED", ...(departmentViewer ? { items: { some: itemFilter } } : {}) },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
@@ -62,7 +64,7 @@ export function listApprovedChanges(user: { organisationId: string; role: Role; 
             where: itemFilter,
             orderBy: [{ field: "asc" }, { id: "asc" }],
             select: {
-              id: true, field: true, oldValue: true, newValue: true, certainty: true, suggestedAction: true,
+              id: true, field: true, oldValue: true, newValue: true, affectedDepartments: true, certainty: true, confidence: true, suggestedAction: true,
             },
           },
         },

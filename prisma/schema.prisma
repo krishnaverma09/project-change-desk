@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  DESIGNER
+  REVIEWER
+  MARKETING
+}
+
+enum Department {
+  MARKETING
+  SALES
+  DESIGN
+  CONSTRUCTION
+}
+
+model Organisation {
+  id              String           @id @default(cuid())
+  slug            String           @unique
+  name            String
+  brandColor      String
+  commentRequired Boolean          @default(true)
+  users           User[]
+  projects        Project[]
+  comparisonQuota ComparisonQuota?
+}
+
+model User {
+  id             String            @id @default(cuid())
+  organisationId String
+  organisation   Organisation      @relation(fields: [organisationId], references: [id])
+  name           String
+  email          String            @unique
+  passwordHash   String
+  role           Role
+  department     Department?
+  sessions       Session[]
+  uploads        DocumentVersion[]
+  decisions      Decision[]
+  alertReads     AlertRead[]
+
+  @@unique([organisationId, id])
+}
+
+model Session {
+  tokenHash      String   @id
+  organisationId String
+  userId         String
+  user           User     @relation(fields: [organisationId, userId], references: [organisationId, id], onDelete: Cascade)
+  expiresAt      DateTime
+
+  @@index([organisationId, userId])
+  @@index([expiresAt])
+}
+
+model Project {
+  id               String            @id @default(cuid())
+  organisationId   String
+  organisation     Organisation      @relation(fields: [organisationId], references: [id])
+  name             String
+  currentVersionId String?
+  currentVersion   DocumentVersion?  @relation("CurrentVersion", fields: [organisationId, id, currentVersionId], references: [organisationId, projectId, id], onDelete: Restrict)
+  changeSets       ChangeSet[]
+  versions         DocumentVersion[] @relation("ProjectVersions")
+
+  @@unique([organisationId, id])
+}
+
+model DocumentVersion {
+  id              String      @id @default(cuid())
+  organisationId  String
+  projectId       String
+  project         Project     @relation("ProjectVersions", fields: [organisationId, projectId], references: [organisationId, id])
+  uploaderId      String
+  uploader        User        @relation(fields: [organisationId, uploaderId], references: [organisationId, id])
+  versionNumber   Int
+  fileName        String
+  mediaType       String
+  originalBytes   Bytes
+  extractedText   String
+  uploadedAt      DateTime    @default(now())
+  baseComparisons ChangeSet[] @relation("BaseVersion")
+  newComparisons  ChangeSet[] @relation("NewVersion")
+  currentFor      Project[]   @relation("CurrentVersion")
+
+  @@unique([organisationId, projectId, id])
+  @@unique([organisationId, projectId, versionNumber])
+}
+
+enum ChangeStatus {
+  PROCESSING
+  FAILED
+  PENDING_REVIEW
+  SUPERSEDED
+  APPROVED
+  REJECTED
+}
+
+enum Certainty {
+  stated
+  inferred
+  uncertain
+}
+
+model ChangeSet {
+  id             String          @id @default(cuid())
+  organisationId String
+  projectId      String
+  project        Project         @relation(fields: [organisationId, projectId], references: [organisationId, id])
+  baseVersionId  String
+  baseVersion    DocumentVersion @relation("BaseVersion", fields: [organisationId, projectId, baseVersionId], references: [organisationId, projectId, id])
+  newVersionId   String
+  newVersion     DocumentVersion @relation("NewVersion", fields: [organisationId, projectId, newVersionId], references: [organisationId, projectId, id])
+  status         ChangeStatus    @default(PROCESSING)
+  attempt        Int             @default(0)
+  startedAt      DateTime?
+  failureReason  String?
+  createdAt      DateTime        @default(now())
+  items          ChangeItem[]
+  decision       Decision?
+  alerts         Alert[]
+
+  @@unique([organisationId, id])
+  @@unique([organisationId, projectId, newVersionId])
+  @@index([organisationId, projectId, status])
+  @@index([organisationId, status, createdAt])
+}
+
+model ChangeItem {
+  id                  String       @id @default(cuid())
+  organisationId      String
+  changeSetId         String
+  changeSet           ChangeSet    @relation(fields: [organisationId, changeSetId], references: [organisationId, id])
+  field               String
+  oldValue            String?
+  newValue            String?
+  oldEvidence         String
+  newEvidence         String
+  affectedDepartments Department[]
+  suggestedAction     String
+  certainty           Certainty
+
+  @@index([organisationId, changeSetId])
+}
+
+model ComparisonQuota {
+  organisationId String       @id
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  windowStart    DateTime
+  attempts       Int
+}
+
+enum DecisionAction {
+  APPROVE
+  REJECT
+}
+
+model Decision {
+  id             String         @id @default(cuid())
+  organisationId String
+  changeSetId    String
+  changeSet      ChangeSet      @relation(fields: [organisationId, changeSetId], references: [organisationId, id])
+  reviewerId     String
+  reviewer       User           @relation(fields: [organisationId, reviewerId], references: [organisationId, id])
+  action         DecisionAction
+  comment        String?
+  createdAt      DateTime       @default(now())
+
+  @@unique([organisationId, changeSetId])
+  @@index([organisationId, action, createdAt])
+}
+
+model Alert {
+  id             String      @id @default(cuid())
+  organisationId String
+  changeSetId    String
+  changeSet      ChangeSet   @relation(fields: [organisationId, changeSetId], references: [organisationId, id])
+  department     Department
+  createdAt      DateTime    @default(now())
+  reads          AlertRead[]
+
+  @@unique([organisationId, id])
+  @@unique([organisationId, changeSetId, department])
+  @@index([organisationId, department, createdAt])
+}
+
+model AlertRead {
+  organisationId String
+  alertId        String
+  alert          Alert    @relation(fields: [organisationId, alertId], references: [organisationId, id])
+  userId         String
+  user           User     @relation(fields: [organisationId, userId], references: [organisationId, id])
+  readAt         DateTime @default(now())
+
+  @@id([organisationId, alertId, userId])
+}

@@ -12,3 +12,17 @@ Deliver the FUTÉ assessment project in the existing Next.js and Prisma reposito
 - Hosted test data remains under the disposable Alpha project `audit-cedar`. Alpha Project A and Beta Project B were untouched by the audit. Instead of deleting prior audit records, a separate assessment database has been provisioned on the same Neon branch.
 - Priority: verify the favicon and console on the redeployed build; switch the Preview to a clean assessment database on the same Neon project, preserving prior audit data; update the Preview link; push the branch.
 - Assessment exception: the live build uses Groq by request. Confirm evaluator acceptance because the PDF names a different provider. Browser audit is a targeted Chrome run, not a cross-browser compatibility suite.
+
+## Cutover milestone
+
+- Favicon confirmed missing on the previous deployed build; the repaired icon is tracked in `f85c820`. The production build succeeded with the icon present in the generated route manifest.
+- Five migrations and the seed completed on `change_desk_assessment`. The protected Preview now uses a pooled connection to this database with TLS verification. The earlier `change_desk` database retains the test records.
+- `f85c820` is pushed. The new Preview build is in progress. Next action is a read-only Chrome verification of sign-in, favicon, health, role/tenant denials, and the clean baseline.
+
+## Final verification checkpoint
+
+- Protected assessment Preview: https://project-change-desk-be8r20u10-krishnaverma09s-projects.vercel.app
+- Vercel deployment `dpl_3gfvDKwTJ7yCZoSsAh68cp4w3efN` is READY and runs application commit `f85c820`. Post-deployment mobile Chrome verified health and favicon HTTP 200, no browser console errors in the read-only smoke run, five seeded logins, tenant 404 and wrong-role 403. Alpha has no versions or Marketing alerts; Beta has its seeded current version.
+- The earlier audit deployment verified the unchanged live comparison, approval, notifications and rejection code on disposable records. The final Preview was left clean without a new AI call or approval.
+- Completed: application audit, Groq-only integration, role and document access, original downloads, Sales and Marketing, health, migrations, seed, production builds, browser verification, and the final demo handoff. All 16 automated tests passed; the later favicon and region changes were covered by build and hosted smoke tests.
+- Pending external decision: evaluator acceptance of the Groq-only provider. Arrange protected Preview access and share any test credentials privately if the evaluator needs to sign in. During the assessment, begin the candidate upload workflow on clean Alpha Project A.

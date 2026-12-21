@@ -43,3 +43,9 @@ Set `OPENAI_API_KEY` and `OPENAI_MODEL` on the server. Uploading a revision star
 The comparison uses the OpenAI Responses API in Structured Outputs mode. The server validates the result with Zod and checks evidence against the original extracted text before making it available for review. Usage logs contain model and token counts. The provider timeout is 30 seconds and both comparison routes have a 60-second function limit. Each organisation can attempt 10 comparisons per UTC hour.
 
 Run `npm test` for the mocked OpenAI comparison checks.
+
+## Review and alerts
+
+Sign in as Alpha Reviewer and open **Review queue**. Compare the quoted evidence and submit a comment to approve or reject the revision. New uploads can supersede work that is still open, including a comparison whose AI request is in flight. The reviewer can open finalized decisions from the history section.
+
+Sign in as Alpha Marketing and open **Approved changes** or **Alerts**. The approved feed shows Marketing's affected items and the alerts page shows Marketing alerts with a personal read state. A Sales alert is created whenever Sales is affected, even when no Sales users are present.

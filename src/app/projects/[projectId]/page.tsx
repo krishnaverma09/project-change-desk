@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
 import { RetryComparison } from "@/components/retry-comparison";
 import { listProjectComparisons } from "@/server/comparison/list";
+import { WorkspaceHeader } from "@/components/workspace-header";
 import { UploadForm } from "@/components/upload-form";
 import { findProject } from "@/server/auth/access";
 import { getSession } from "@/server/auth/session";
@@ -13,7 +14,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   const { projectId } = await params;
   const project = await findProject(user.organisationId, projectId);
   if (!project) notFound();
-  if (user.role === "MARKETING") redirect("/projects");
+  if (user.role === "MARKETING") forbidden();
 
   const [versions, comparisons] = await Promise.all([
     listVersions(user.organisationId, projectId),
@@ -21,7 +22,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   ]);
   return (
     <main>
-      <Link href="/projects">All projects</Link>
+      <WorkspaceHeader user={user} />
       <h1>{project.name}</h1>
       {user.role === "DESIGNER" && <UploadForm projectId={project.id} />}
       {comparisons.length > 0 && (
@@ -32,6 +33,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                 <p className="font-medium">Version {change.baseVersion.versionNumber} → {change.newVersion.versionNumber}</p>
                 <p>{change.interrupted ? "Processing interrupted" : change.status.toLowerCase().replaceAll("_", " ")}</p>
                 {change.failureReason && <p>{change.failureReason}</p>}
+                {user.role === "REVIEWER" && ["PENDING_REVIEW", "APPROVED", "REJECTED"].includes(change.status) && (
+                  <Link href={`/review/${change.id}`}>Open review</Link>
+                )}
                 {user.role === "DESIGNER" && (change.status === "FAILED" || change.interrupted) && (
                   <RetryComparison projectId={projectId} changeSetId={change.id} />
                 )}

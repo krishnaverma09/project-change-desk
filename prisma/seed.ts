@@ -66,7 +66,7 @@ async function seed() {
         }
       }
     }
-  });
+  }, { maxWait: 15_000, timeout: 30_000 });
   console.log("Seeded Alpha, Beta, two projects, four demo users, and the Beta baseline.");
 }
 

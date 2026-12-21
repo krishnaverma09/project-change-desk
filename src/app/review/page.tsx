@@ -4,6 +4,8 @@ import { WorkspaceHeader } from "@/components/workspace-header";
 import { getSession } from "@/server/auth/session";
 import { listReviewQueue } from "@/server/review/queries";
 
+export const metadata = { title: "Review queue" };
+
 export default async function ReviewQueue() {
   const user = await getSession();
   if (!user) redirect("/login");
@@ -15,7 +17,7 @@ export default async function ReviewQueue() {
     { title: "Decision history", changes: changes.filter(change => change.status !== "PENDING_REVIEW") },
   ];
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="workspace">
       <WorkspaceHeader user={user} />
       <h1>Review queue</h1>
       {sections.map(section => (

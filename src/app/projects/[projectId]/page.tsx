@@ -8,6 +8,8 @@ import { findProject } from "@/server/auth/access";
 import { getSession } from "@/server/auth/session";
 import { listVersions } from "@/server/documents/versions";
 
+export const metadata = { title: "Project brief" };
+
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const user = await getSession();
   if (!user) redirect("/login");
@@ -21,10 +23,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
     listProjectComparisons(user.organisationId, projectId),
   ]);
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="workspace">
       <WorkspaceHeader user={user} />
       <h1>{project.name}</h1>
-      {user.role === "DESIGNER" && <UploadForm projectId={project.id} />}
+      <div className={user.role === "DESIGNER" ? "project-detail" : undefined}>
+      <div className="project-primary">
       {comparisons.length > 0 && (
         <section className="space-y-3">
           <h2>Comparisons</h2>
@@ -61,8 +64,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
               ))}</tbody>
             </table>
           </div>
-        ) : <p>No versions uploaded yet.</p>}
+        ) : <p className="empty-history">No versions uploaded yet.</p>}
       </section>
+      </div>
+      {user.role === "DESIGNER" && <UploadForm projectId={project.id} />}
+      </div>
     </main>
   );
 }

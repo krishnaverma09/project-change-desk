@@ -38,7 +38,7 @@ export function UploadForm({ projectId }: { projectId: string }) {
   }
 
   return (
-    <form onSubmit={upload} className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+    <form onSubmit={upload} className="upload-panel space-y-3 rounded-lg border border-slate-200 bg-white p-5">
       <h2>Upload a version</h2>
       <label className="block">Project brief
         <input name="file" type="file" accept=".txt,.pdf,text/plain,application/pdf" required disabled={pending} />

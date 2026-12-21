@@ -4,6 +4,8 @@ import { WorkspaceHeader } from "@/components/workspace-header";
 import { getSession } from "@/server/auth/session";
 import { getReview } from "@/server/review/queries";
 
+export const metadata = { title: "Comparison evidence" };
+
 export default async function ReviewDetail({ params }: { params: Promise<{ changeSetId: string }> }) {
   const user = await getSession();
   if (!user) redirect("/login");
@@ -13,7 +15,7 @@ export default async function ReviewDetail({ params }: { params: Promise<{ chang
   if (user.role !== "REVIEWER" && user.role !== "DESIGNER") forbidden();
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="workspace">
       <WorkspaceHeader user={user} />
       <header>
         <h1>{change.project.name}</h1>

@@ -26,3 +26,10 @@ Deliver the FUTÉ assessment project in the existing Next.js and Prisma reposito
 - The earlier audit deployment verified the unchanged live comparison, approval, notifications and rejection code on disposable records. The final Preview was left clean without a new AI call or approval.
 - Completed: application audit, Groq-only integration, role and document access, original downloads, Sales and Marketing, health, migrations, seed, production builds, browser verification, and the final demo handoff. All 16 automated tests passed; the later favicon and region changes were covered by build and hosted smoke tests.
 - Pending external decision: evaluator acceptance of the Groq-only provider. Arrange protected Preview access and share any test credentials privately if the evaluator needs to sign in. During the assessment, begin the candidate upload workflow on clean Alpha Project A.
+
+## Frontend design milestone
+
+- Added the editorial landing and sign-in screens, active workspace navigation, a responsive project register, trust routes and persistent footer. Core business logic and the clean assessment database were preserved.
+- Added an on-demand Three.js facade study and a GSAP material transition. The initial view is a compressed still generated from the same scene, with functional revision buttons on the no-WebGL and reduced-motion paths.
+- Local verification: all 16 Vitest tests, the production build, lint and TypeScript passed. Chrome passed all eight requested widths and the targeted Axe scan. Mobile Lighthouse lab results were 100 performance, 100 accessibility and 100 best practices; protected noindex SEO measured 60. Detailed evidence and the design rubric are in [the frontend report](docs/frontend-design.md).
+- Owner review of legal drafts, independent accessibility conformance, and field performance remain unverified.

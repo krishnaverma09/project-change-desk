@@ -4,12 +4,14 @@ import { WorkspaceHeader } from "@/components/workspace-header";
 import { listAlerts } from "@/server/alerts/queries";
 import { getSession } from "@/server/auth/session";
 
+export const metadata = { title: "Alerts" };
+
 export default async function Alerts() {
   const user = await getSession();
   if (!user) redirect("/login");
   const alerts = await listAlerts(user);
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="workspace">
       <WorkspaceHeader user={user} />
       <h1>Alerts</h1>
       {alerts.length ? (

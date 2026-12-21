@@ -3,12 +3,14 @@ import { WorkspaceHeader } from "@/components/workspace-header";
 import { getSession } from "@/server/auth/session";
 import { listApprovedChanges } from "@/server/review/queries";
 
+export const metadata = { title: "Approved changes" };
+
 export default async function ApprovedChanges() {
   const user = await getSession();
   if (!user) redirect("/login");
   const feed = await listApprovedChanges(user);
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="workspace">
       <WorkspaceHeader user={user} />
       <h1>Approved changes</h1>
       {feed.length ? feed.map(({ changeSet, createdAt }) => (

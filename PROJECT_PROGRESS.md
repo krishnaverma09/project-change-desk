@@ -33,3 +33,9 @@ Deliver the FUTÉ assessment project in the existing Next.js and Prisma reposito
 - Added an on-demand Three.js facade study and a GSAP material transition. The initial view is a compressed still generated from the same scene, with functional revision buttons on the no-WebGL and reduced-motion paths.
 - Local verification: all 16 Vitest tests, the production build, lint and TypeScript passed. Chrome passed all eight requested widths and the targeted Axe scan. Mobile Lighthouse lab results were 100 performance, 100 accessibility and 100 best practices; protected noindex SEO measured 60. Detailed evidence and the design rubric are in [the frontend report](docs/frontend-design.md).
 - Owner review of legal drafts, independent accessibility conformance, and field performance remain unverified.
+
+### Frontend deployment verification
+
+- Protected redesign Preview: https://project-change-desk-kpvwxiipn-krishnaverma09s-projects.vercel.app
+- Application commit `2fb4cbe`, deployment `dpl_CBFhcqBYjKuh7Vb468hJbxnoYq4h`. Chrome verified the hosted landing, explicit WebGL activation, material switch, all seven trust routes, workspace entry when signed in and signed out, health, and an empty Alpha assessment project.
+- Mobile local browser verification also exercised uploading both fixtures, download, failure and retry without deleting either revision. Production dependency audit reported zero vulnerabilities.

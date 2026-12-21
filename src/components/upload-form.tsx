@@ -11,6 +11,7 @@ export function UploadForm({ projectId }: { projectId: string }) {
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
     setError("");
     setMessage("");
@@ -25,7 +26,9 @@ export function UploadForm({ projectId }: { projectId: string }) {
         return;
       }
       form.reset();
-      setMessage(`Version ${result.versionNumber} saved.`);
+      setMessage(result.comparison?.status === "FAILED"
+        ? `Version ${result.versionNumber} saved. Comparison failed. You can retry below.`
+        : `Version ${result.versionNumber} saved.`);
       router.refresh();
     } catch {
       setError("The upload response was interrupted. Refresh the history before trying again.");
@@ -41,7 +44,7 @@ export function UploadForm({ projectId }: { projectId: string }) {
         <input name="file" type="file" accept=".txt,.pdf,text/plain,application/pdf" required disabled={pending} />
       </label>
       <p className="text-sm text-slate-600">UTF-8 TXT or text-based PDF, up to 2 MiB.</p>
-      <button type="submit" disabled={pending}>{pending ? "Saving…" : "Upload brief"}</button>
+      <button type="submit" disabled={pending}>{pending ? "Saving and comparing…" : "Upload brief"}</button>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       {message && <p role="status">{message}</p>}
     </form>

@@ -21,13 +21,14 @@ enum Department {
 }
 
 model Organisation {
-  id              String    @id @default(cuid())
-  slug            String    @unique
+  id              String           @id @default(cuid())
+  slug            String           @unique
   name            String
   brandColor      String
-  commentRequired Boolean   @default(true)
+  commentRequired Boolean          @default(true)
   users           User[]
   projects        Project[]
+  comparisonQuota ComparisonQuota?
 }
 
 model User {
@@ -63,26 +64,90 @@ model Project {
   name             String
   currentVersionId String?
   currentVersion   DocumentVersion?  @relation("CurrentVersion", fields: [organisationId, id, currentVersionId], references: [organisationId, projectId, id], onDelete: Restrict)
+  changeSets       ChangeSet[]
   versions         DocumentVersion[] @relation("ProjectVersions")
 
   @@unique([organisationId, id])
 }
 
 model DocumentVersion {
-  id             String    @id @default(cuid())
-  organisationId String
-  projectId      String
-  project        Project   @relation("ProjectVersions", fields: [organisationId, projectId], references: [organisationId, id])
-  uploaderId     String
-  uploader       User      @relation(fields: [organisationId, uploaderId], references: [organisationId, id])
-  versionNumber  Int
-  fileName       String
-  mediaType      String
-  originalBytes  Bytes
-  extractedText  String
-  uploadedAt     DateTime  @default(now())
-  currentFor     Project[] @relation("CurrentVersion")
+  id              String      @id @default(cuid())
+  organisationId  String
+  projectId       String
+  project         Project     @relation("ProjectVersions", fields: [organisationId, projectId], references: [organisationId, id])
+  uploaderId      String
+  uploader        User        @relation(fields: [organisationId, uploaderId], references: [organisationId, id])
+  versionNumber   Int
+  fileName        String
+  mediaType       String
+  originalBytes   Bytes
+  extractedText   String
+  uploadedAt      DateTime    @default(now())
+  baseComparisons ChangeSet[] @relation("BaseVersion")
+  newComparisons  ChangeSet[] @relation("NewVersion")
+  currentFor      Project[]   @relation("CurrentVersion")
 
   @@unique([organisationId, projectId, id])
   @@unique([organisationId, projectId, versionNumber])
+}
+
+enum ChangeStatus {
+  PROCESSING
+  FAILED
+  PENDING_REVIEW
+  SUPERSEDED
+  APPROVED
+  REJECTED
+}
+
+enum Certainty {
+  stated
+  inferred
+  uncertain
+}
+
+model ChangeSet {
+  id             String          @id @default(cuid())
+  organisationId String
+  projectId      String
+  project        Project         @relation(fields: [organisationId, projectId], references: [organisationId, id])
+  baseVersionId  String
+  baseVersion    DocumentVersion @relation("BaseVersion", fields: [organisationId, projectId, baseVersionId], references: [organisationId, projectId, id])
+  newVersionId   String
+  newVersion     DocumentVersion @relation("NewVersion", fields: [organisationId, projectId, newVersionId], references: [organisationId, projectId, id])
+  status         ChangeStatus    @default(PROCESSING)
+  attempt        Int             @default(0)
+  startedAt      DateTime?
+  failureReason  String?
+  createdAt      DateTime        @default(now())
+  items          ChangeItem[]
+
+  @@unique([organisationId, id])
+  @@unique([organisationId, projectId, newVersionId])
+  @@index([organisationId, projectId, status])
+  @@index([organisationId, status, createdAt])
+}
+
+model ChangeItem {
+  id                  String       @id @default(cuid())
+  organisationId      String
+  changeSetId         String
+  changeSet           ChangeSet    @relation(fields: [organisationId, changeSetId], references: [organisationId, id])
+  field               String
+  oldValue            String?
+  newValue            String?
+  oldEvidence         String
+  newEvidence         String
+  affectedDepartments Department[]
+  suggestedAction     String
+  certainty           Certainty
+
+  @@index([organisationId, changeSetId])
+}
+
+model ComparisonQuota {
+  organisationId String       @id
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  windowStart    DateTime
+  attempts       Int
 }

@@ -1,9 +1,11 @@
 import { requireProject, requireRole, requireSession } from "@/server/auth/access";
+import { runComparison } from "@/server/comparison/run";
 import { extractDocument, maxFileBytes } from "@/server/documents/extract";
 import { listVersions, saveDocument } from "@/server/documents/versions";
 import { handleRequest, HttpError, requireSameOrigin } from "@/server/http";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 type Context = { params: Promise<{ projectId: string }> };
 
 export function GET(_request: Request, context: Context) {
@@ -31,6 +33,10 @@ export function POST(request: Request, context: Context) {
     const file = form?.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "Select a document to upload.");
     const version = await saveDocument(user, projectId, await extractDocument(file));
-    return Response.json(version, { status: 201 });
+    // The upload transaction has committed before the external request starts.
+    const comparison = version.changeSetId
+      ? await runComparison(user.organisationId, projectId, version.changeSetId)
+      : null;
+    return Response.json({ ...version, comparison }, { status: 201 });
   });
 }

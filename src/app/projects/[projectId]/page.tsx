@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { RetryComparison } from "@/components/retry-comparison";
+import { listProjectComparisons } from "@/server/comparison/list";
 import { UploadForm } from "@/components/upload-form";
 import { findProject } from "@/server/auth/access";
 import { getSession } from "@/server/auth/session";
@@ -13,12 +15,30 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   if (!project) notFound();
   if (user.role === "MARKETING") redirect("/projects");
 
-  const versions = await listVersions(user.organisationId, projectId);
+  const [versions, comparisons] = await Promise.all([
+    listVersions(user.organisationId, projectId),
+    listProjectComparisons(user.organisationId, projectId),
+  ]);
   return (
     <main>
       <Link href="/projects">All projects</Link>
       <h1>{project.name}</h1>
       {user.role === "DESIGNER" && <UploadForm projectId={project.id} />}
+      {comparisons.length > 0 && (
+        <section className="space-y-3">
+          <h2>Comparisons</h2>
+          <ul className="space-y-2">{comparisons.map(change => (
+              <li key={change.id} className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
+                <p className="font-medium">Version {change.baseVersion.versionNumber} → {change.newVersion.versionNumber}</p>
+                <p>{change.interrupted ? "Processing interrupted" : change.status.toLowerCase().replaceAll("_", " ")}</p>
+                {change.failureReason && <p>{change.failureReason}</p>}
+                {user.role === "DESIGNER" && (change.status === "FAILED" || change.interrupted) && (
+                  <RetryComparison projectId={projectId} changeSetId={change.id} />
+                )}
+              </li>
+          ))}</ul>
+        </section>
+      )}
       <section className="space-y-3">
         <h2>Version history</h2>
         {versions.length ? (

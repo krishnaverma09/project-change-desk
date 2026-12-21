@@ -35,3 +35,11 @@ Run `npm run typecheck` and `npm run lint` for static checks.
 Sign in as Alpha Designer, open Cedar Heights, and upload `fixtures/alpha-project-a-v1.txt`, followed by `fixtures/alpha-project-a-v2.txt`. The history lists both versions. Version 1 remains current until a later version is approved. Beta's first version is seeded from its fixture.
 
 Uploads accept UTF-8 TXT or text-based PDF. The file limit is 2 MiB. Extracted text is limited to 20,000 characters and PDFs to 30 pages. Scanned PDFs require an external OCR step before upload.
+
+## AI comparison
+
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` on the server. Uploading a revision starts a comparison against the current version. If it fails, the saved file stays in history and the Designer can select **Retry comparison**. A comparison interrupted by the host also becomes eligible for retry after 75 seconds.
+
+The comparison uses the OpenAI Responses API in Structured Outputs mode. The server validates the result with Zod and checks evidence against the original extracted text before making it available for review. Usage logs contain model and token counts. The provider timeout is 30 seconds and both comparison routes have a 60-second function limit. Each organisation can attempt 10 comparisons per UTC hour.
+
+Run `npm test` for the mocked OpenAI comparison checks.

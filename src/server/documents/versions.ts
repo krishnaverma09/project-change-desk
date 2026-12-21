@@ -41,7 +41,17 @@ export async function saveDocument(
         data: { currentVersionId: version.id },
       });
     }
-    return version;
+    if (!project.currentVersionId) return { ...version, changeSetId: null };
+
+    await tx.changeSet.updateMany({
+      where: { organisationId, projectId, status: { in: ["PROCESSING", "FAILED", "PENDING_REVIEW"] } },
+      data: { status: "SUPERSEDED", failureReason: null },
+    });
+    const changeSet = await tx.changeSet.create({
+      data: { organisationId, projectId, baseVersionId: project.currentVersionId, newVersionId: version.id },
+      select: { id: true },
+    });
+    return { ...version, changeSetId: changeSet.id };
   });
 }
 

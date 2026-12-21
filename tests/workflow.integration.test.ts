@@ -96,6 +96,7 @@ function decision(jar: Cookies, projectId: string, changeSetId: string, action =
 describe.skipIf(!process.env.TEST_DATABASE_URL)("PostgreSQL workflow via route handlers", () => {
   beforeAll(async () => {
     vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
+    vi.stubEnv("AI_PROVIDER", "openai");
     vi.stubEnv("OPENAI_API_KEY", "mock-key");
     vi.stubEnv("OPENAI_MODEL", "mock-model");
     ({ db } = await import("@/server/db"));

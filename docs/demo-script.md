@@ -2,7 +2,7 @@
 
 ## Preparation
 
-Use a fresh migrated demo database. Run the seed so Beta has v1 and Alpha starts with a project ready for uploads. Set a restricted OpenAI key and `OPENAI_MODEL` on the server. Keep the four demo passwords in a secure channel. Have a local run ready and know which checks were made with the mocked provider.
+Use a fresh migrated demo database. Run the seed so Beta has v1 and Alpha starts with a project ready for uploads. Configure the server-side model and key. OpenAI is the assessment default. For a Groq demonstration, disclose the provider during the walkthrough and configure it using the README. Keep the four demo passwords in a secure channel. Have a local run ready and know which checks were made with the mocked provider.
 
 ## 0–5 minutes · Architecture
 

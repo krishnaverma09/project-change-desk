@@ -1,13 +1,17 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { compareBriefs } from "@/server/comparison/provider";
 import { parseComparison } from "@/server/comparison/schema";
 
-const create = vi.hoisted(() => vi.fn());
+const { create, createChat, configureClient } = vi.hoisted(() => ({
+  create: vi.fn(), createChat: vi.fn(), configureClient: vi.fn(),
+}));
 vi.mock("openai", () => ({
   default: class {
     static APIConnectionTimeoutError = class extends Error {};
+    constructor(options: unknown) { configureClient(options); }
     responses = { create };
+    chat = { completions: { create: createChat } };
   },
 }));
 
@@ -29,12 +33,34 @@ const unchanged = {
   oldEvidence: "Apartment mix: 2 and 3 BHK.", newEvidence: "Apartment mix: 2 and 3 BHK.",
 };
 
+beforeEach(() => vi.stubEnv("AI_PROVIDER", "openai"));
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
 describe("AI comparison", () => {
+  it("uses Groq's strict Chat Completions schema and applies the shared validation", async () => {
+    vi.stubEnv("AI_PROVIDER", "groq");
+    vi.stubEnv("GROQ_API_KEY", "mock-groq-key");
+    vi.stubEnv("GROQ_MODEL", "openai/gpt-oss-20b");
+    createChat.mockResolvedValueOnce({
+      choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ changes: [...expected, unchanged] }) } }],
+      usage: { prompt_tokens: 123, completion_tokens: 100 },
+    });
+    const ctx = { organisationId: "test-org", changeSetId: "test-comparison" };
+    await expect(compareBriefs(oldBrief, newBrief, ctx)).resolves.toEqual(expected);
+    expect(configureClient).toHaveBeenCalledWith(expect.objectContaining({
+      apiKey: "mock-groq-key", baseURL: "https://api.groq.com/openai/v1", timeout: 30_000, maxRetries: 0,
+    }));
+    expect(createChat).toHaveBeenCalledWith(expect.objectContaining({
+      model: "openai/gpt-oss-20b",
+      response_format: expect.objectContaining({ type: "json_schema", json_schema: expect.objectContaining({ strict: true }) }),
+    }));
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("makes a structured request and returns the three verified changes for Alpha", async () => {
     vi.stubEnv("OPENAI_API_KEY", "mock-key");
     vi.stubEnv("OPENAI_MODEL", "mock-model");

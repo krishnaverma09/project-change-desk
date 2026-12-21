@@ -45,4 +45,6 @@ await fetch("/api/projects/project-a/changes/<change-set-id>/decision", {
 
 ## Implementation record
 
-Local implementation and verification took approximately 0.45 hours of elapsed time after plan approval. The browser walkthrough used a local PostgreSQL instance and a mocked OpenAI response. The Vercel build and protected sign-in page were verified separately.
+Local implementation and verification took approximately 0.45 hours of elapsed time after plan approval. Local tests used PostgreSQL and mocked OpenAI. The protected Vercel Preview was tested end to end with Neon and live Groq. The Alpha fixture comparison returned the three expected changes and omitted apartment mix. Approval advanced the current version, and Marketing received and acknowledged an alert. Cross-organisation requests returned 404, the wrong role received 403, and repeated approval returned 409.
+
+For the assessment, open the [protected Preview](https://project-change-desk-pnexg30z3-krishnaverma09s-projects.vercel.app). Verify that Alpha has no uploaded versions and Beta has its seeded baseline before starting. Arrange evaluator access and share demo account details through a private channel if the evaluator needs to sign in. The hosted demo uses Groq; confirm that the evaluator accepts this for the assessment's OpenAI requirement.

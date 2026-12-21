@@ -39,3 +39,8 @@ Deliver the FUTÉ assessment project in the existing Next.js and Prisma reposito
 - Protected redesign Preview: https://project-change-desk-kpvwxiipn-krishnaverma09s-projects.vercel.app
 - Application commit `2fb4cbe`, deployment `dpl_CBFhcqBYjKuh7Vb468hJbxnoYq4h`. Chrome verified the hosted landing, explicit WebGL activation, material switch, all seven trust routes, workspace entry when signed in and signed out, health, and an empty Alpha assessment project.
 - Mobile local browser verification also exercised uploading both fixtures, download, failure and retry without deleting either revision. Production dependency audit reported zero vulnerabilities.
+
+### Eight-feature verification
+
+- Chrome on a disposable, freshly migrated local production database verified five seeded logins; Designer uploads of both Alpha fixtures; live Groq comparison of the three expected fields with evidence, confidence, affected departments and actions; Reviewer approval and rejection; separate Marketing and Sales alerts with personal read state; preserved history and byte-for-byte originals; and tenant/role denial for projects, documents, review and decisions. The supplied v3 brief was rejected on the disposable database, leaving v2 current. The initial date assertion in the browser harness was corrected to compare case consistently with the data; no application defect was found.
+- All five migrations, seeding, all 16 Vitest tests, ESLint, TypeScript, and the production build passed. The protected redesign Preview was verified separately in Chrome, including health, five logins, access control, empty Alpha and seeded Beta. The local and hosted assessment projects were kept intact. No application change or redeploy was required.

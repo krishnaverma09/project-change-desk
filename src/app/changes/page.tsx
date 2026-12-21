@@ -19,6 +19,7 @@ export default async function ApprovedChanges() {
             <ul className="divide-y divide-slate-200">{changeSet.items.map(item => (
               <li key={item.id} className="py-3">
                 <p><strong>{item.field}</strong> · {item.oldValue ?? "Not specified"} → {item.newValue ?? "Not specified"}</p>
+                <p className="text-sm text-slate-600">Departments · {item.affectedDepartments.map(dept => dept.toLowerCase()).join(", ") || "None identified"}</p>
                 <p>{item.suggestedAction} <span className="text-sm text-slate-600">({item.certainty})</span></p>
               </li>
             ))}</ul>

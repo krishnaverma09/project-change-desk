@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Certainty, Department } from "@/generated/prisma/enums";
+import { Certainty, Confidence, Department } from "@/generated/prisma/enums";
 
 export const comparisonSchema = z.object({
   changes: z.array(z.object({
@@ -11,6 +11,7 @@ export const comparisonSchema = z.object({
     affectedDepartments: z.array(z.enum(Department)).max(8),
     suggestedAction: z.string().trim().min(1).max(500),
     certainty: z.enum(Certainty),
+    confidence: z.enum(Confidence),
   }).strict()).max(40),
 }).strict();
 

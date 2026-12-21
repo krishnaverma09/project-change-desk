@@ -14,7 +14,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   const { projectId } = await params;
   const project = await findProject(user.organisationId, projectId);
   if (!project) notFound();
-  if (user.role === "MARKETING") forbidden();
+  if (user.role === "MARKETING" || user.role === "SALES") forbidden();
 
   const [versions, comparisons] = await Promise.all([
     listVersions(user.organisationId, projectId),
@@ -33,8 +33,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                 <p className="font-medium">Version {change.baseVersion.versionNumber} → {change.newVersion.versionNumber}</p>
                 <p>{change.interrupted ? "Processing interrupted" : change.status.toLowerCase().replaceAll("_", " ")}</p>
                 {change.failureReason && <p>{change.failureReason}</p>}
-                {user.role === "REVIEWER" && ["PENDING_REVIEW", "APPROVED", "REJECTED"].includes(change.status) && (
-                  <Link href={`/review/${change.id}`}>Open review</Link>
+                {["PENDING_REVIEW", "APPROVED", "REJECTED"].includes(change.status) && (
+                  <Link href={`/review/${change.id}`}>{user.role === "REVIEWER" ? "Open review" : "View comparison"}</Link>
                 )}
                 {user.role === "DESIGNER" && (change.status === "FAILED" || change.interrupted) && (
                   <RetryComparison projectId={projectId} changeSetId={change.id} />
@@ -55,7 +55,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
               <tbody>{versions.map(version => (
                 <tr key={version.id} className="border-b border-slate-200">
                   <td className="p-3">{version.versionNumber}{version.id === project.currentVersionId && " · Current"}</td>
-                  <td className="p-3">{version.fileName}</td><td className="p-3">{version.uploader.name}</td>
+                  <td className="p-3"><a href={`/api/projects/${projectId}/versions/${version.id}`}>{version.fileName}</a></td><td className="p-3">{version.uploader.name}</td>
                   <td className="p-3"><time dateTime={version.uploadedAt.toISOString()}>{version.uploadedAt.toISOString().slice(0, 16).replace("T", " ")}</time></td>
                 </tr>
               ))}</tbody>

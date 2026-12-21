@@ -10,7 +10,7 @@ export default async function ReviewDetail({ params }: { params: Promise<{ chang
   const { changeSetId } = await params;
   const change = await getReview(user.organisationId, changeSetId);
   if (!change) notFound();
-  if (user.role !== "REVIEWER") forbidden();
+  if (user.role !== "REVIEWER" && user.role !== "DESIGNER") forbidden();
 
   return (
     <main>
@@ -23,7 +23,7 @@ export default async function ReviewDetail({ params }: { params: Promise<{ chang
         <section aria-label="Changes" className="space-y-4">
           {change.items.map(item => (
             <article key={item.id} className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
-              <div className="flex flex-wrap items-baseline gap-x-3"><h2>{item.field}</h2><p className="text-sm text-slate-600">{item.certainty}</p></div>
+              <div className="flex flex-wrap items-baseline gap-x-3"><h2>{item.field}</h2><p className="text-sm text-slate-600">{item.certainty} impact · {item.confidence ? `${item.confidence} confidence` : "confidence not recorded"}</p></div>
               <div className="grid gap-4 md:grid-cols-2">
                 <Evidence label="Old value" value={item.oldValue} quote={item.oldEvidence} />
                 <Evidence label="New value" value={item.newValue} quote={item.newEvidence} />
@@ -34,7 +34,7 @@ export default async function ReviewDetail({ params }: { params: Promise<{ chang
           ))}
         </section>
       ) : <p>No material changes were identified.</p>}
-      {change.status === "PENDING_REVIEW" && (
+      {user.role === "REVIEWER" && change.status === "PENDING_REVIEW" && (
         <DecisionForm projectId={change.projectId} changeSetId={change.id} commentRequired={user.organisation.commentRequired} />
       )}
       {change.decision && (

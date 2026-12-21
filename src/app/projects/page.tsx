@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 export default async function Projects() {
   const user = await getSession();
   if (!user) redirect("/login");
-  if (user.role === "MARKETING") redirect("/changes");
+  if (user.role === "MARKETING" || user.role === "SALES") redirect("/changes");
   const projects = await db.project.findMany({
     where: { organisationId: user.organisationId },
     select: { id: true, name: true },

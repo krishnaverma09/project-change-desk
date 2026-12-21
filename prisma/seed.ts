@@ -12,11 +12,12 @@ const accounts = [
   { slug: "alpha", name: "Alpha Designer", email: "designer@alpha.example", role: "DESIGNER", department: "DESIGN", variable: "ALPHA_DESIGNER_PASSWORD" },
   { slug: "alpha", name: "Alpha Reviewer", email: "reviewer@alpha.example", role: "REVIEWER", department: null, variable: "ALPHA_REVIEWER_PASSWORD" },
   { slug: "alpha", name: "Alpha Marketing", email: "marketing@alpha.example", role: "MARKETING", department: "MARKETING", variable: "ALPHA_MARKETING_PASSWORD" },
+  { slug: "alpha", name: "Alpha Sales", email: "sales@alpha.example", role: "SALES", department: "SALES", variable: "ALPHA_SALES_PASSWORD" },
   { slug: "beta", name: "Beta Reviewer", email: "reviewer@beta.example", role: "REVIEWER", department: null, variable: "BETA_REVIEWER_PASSWORD" },
 ] as const;
 
 async function seed() {
-  const users = await Promise.all(accounts.map(async ({ variable, ...account }) => {
+  const users = await Promise.all(accounts.filter(account => account.role !== "SALES" || process.env.ALPHA_SALES_PASSWORD).map(async ({ variable, ...account }) => {
     const password = process.env[variable];
     if (!password || password.length < 12 || password.length > 256) {
       throw new Error(`Set ${variable} to a password of 12–256 characters.`);
@@ -67,7 +68,7 @@ async function seed() {
       }
     }
   }, { maxWait: 15_000, timeout: 30_000 });
-  console.log("Seeded Alpha, Beta, two projects, four demo users, and the Beta baseline.");
+  console.log("Seeded Alpha, Beta, two projects, demo users, and the Beta baseline.");
 }
 
 try {

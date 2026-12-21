@@ -11,6 +11,7 @@ enum Role {
   DESIGNER
   REVIEWER
   MARKETING
+  SALES
 }
 
 enum Department {
@@ -132,6 +133,12 @@ model ChangeSet {
   @@index([organisationId, status, createdAt])
 }
 
+enum Confidence {
+  low
+  medium
+  high
+}
+
 model ChangeItem {
   id                  String       @id @default(cuid())
   organisationId      String
@@ -145,6 +152,7 @@ model ChangeItem {
   affectedDepartments Department[]
   suggestedAction     String
   certainty           Certainty
+  confidence          Confidence?
 
   @@index([organisationId, changeSetId])
 }

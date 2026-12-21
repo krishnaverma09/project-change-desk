@@ -3,17 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { compareBriefs } from "@/server/comparison/provider";
 import { parseComparison } from "@/server/comparison/schema";
 
-const { create, createChat, configureClient } = vi.hoisted(() => ({
-  create: vi.fn(), createChat: vi.fn(), configureClient: vi.fn(),
-}));
-vi.mock("openai", () => ({
-  default: class {
-    static APIConnectionTimeoutError = class extends Error {};
-    constructor(options: unknown) { configureClient(options); }
-    responses = { create };
-    chat = { completions: { create: createChat } };
-  },
-}));
+const request = vi.fn<typeof fetch>();
 
 const oldBrief = readFileSync(new URL("../fixtures/alpha-project-a-v1.txt", import.meta.url), "utf8").trim();
 const newBrief = readFileSync(new URL("../fixtures/alpha-project-a-v2.txt", import.meta.url), "utf8").trim();
@@ -21,6 +11,7 @@ const details = {
   affectedDepartments: ["MARKETING", "SALES"],
   suggestedAction: "Update the sales collateral after approval.",
   certainty: "inferred",
+  confidence: "high",
 };
 const expected = [
   { ...details, field: "Entrance facade", oldValue: "limestone", newValue: "terracotta", oldEvidence: "Entrance facade: limestone.", newEvidence: "Entrance facade: terracotta." },
@@ -33,50 +24,51 @@ const unchanged = {
   oldEvidence: "Apartment mix: 2 and 3 BHK.", newEvidence: "Apartment mix: 2 and 3 BHK.",
 };
 
-beforeEach(() => vi.stubEnv("AI_PROVIDER", "openai"));
+const context = { organisationId: "test-org", changeSetId: "test-comparison" };
+
+beforeEach(() => {
+  vi.stubEnv("GROQ_API_KEY", "mock-key");
+  vi.stubEnv("GROQ_MODEL", "mock-model");
+  vi.stubGlobal("fetch", request);
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  request.mockReset();
 });
 
-describe("AI comparison", () => {
-  it("uses Groq's strict Chat Completions schema and applies the shared validation", async () => {
-    vi.stubEnv("AI_PROVIDER", "groq");
-    vi.stubEnv("GROQ_API_KEY", "mock-groq-key");
-    vi.stubEnv("GROQ_MODEL", "openai/gpt-oss-20b");
-    createChat.mockResolvedValueOnce({
+describe("Groq comparison", () => {
+  it("requests strict JSON and returns the three evidenced changes for Alpha", async () => {
+    request.mockResolvedValueOnce(Response.json({
       choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ changes: [...expected, unchanged] }) } }],
-      usage: { prompt_tokens: 123, completion_tokens: 100 },
+    }));
+    await expect(compareBriefs(oldBrief, newBrief, context)).resolves.toEqual(expected);
+    const [url, options] = request.mock.calls[0];
+    expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
+    expect(options?.headers).toMatchObject({ authorization: "Bearer mock-key" });
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      model: "mock-model",
+      response_format: { type: "json_schema", json_schema: { strict: true } },
+      messages: [{ role: "system" }, { role: "user", content: JSON.stringify({ oldBrief, newBrief }) }],
     });
-    const ctx = { organisationId: "test-org", changeSetId: "test-comparison" };
-    await expect(compareBriefs(oldBrief, newBrief, ctx)).resolves.toEqual(expected);
-    expect(configureClient).toHaveBeenCalledWith(expect.objectContaining({
-      apiKey: "mock-groq-key", baseURL: "https://api.groq.com/openai/v1", timeout: 30_000, maxRetries: 0,
-    }));
-    expect(createChat).toHaveBeenCalledWith(expect.objectContaining({
-      model: "openai/gpt-oss-20b",
-      response_format: expect.objectContaining({ type: "json_schema", json_schema: expect.objectContaining({ strict: true }) }),
-    }));
-    expect(create).not.toHaveBeenCalled();
   });
 
-  it("makes a structured request and returns the three verified changes for Alpha", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "mock-key");
-    vi.stubEnv("OPENAI_MODEL", "mock-model");
-    create.mockResolvedValueOnce({
-      status: "completed",
-      output_text: JSON.stringify({ changes: [...expected, unchanged] }),
-      usage: { input_tokens: 123, output_tokens: 100 },
-    });
-    const context = { organisationId: "test-org", changeSetId: "test-comparison" };
-    await expect(compareBriefs(oldBrief, newBrief, context)).resolves.toEqual(expected);
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({
-      model: "mock-model",
-      store: false,
-      text: { format: expect.objectContaining({ type: "json_schema", strict: true }) },
-      input: [{ role: "user", content: JSON.stringify({ oldBrief, newBrief }) }],
-    }));
+  it("handles missing credentials without calling Groq", async () => {
+    vi.stubEnv("GROQ_API_KEY", "");
+    await expect(compareBriefs(oldBrief, newBrief, context)).rejects.toThrow(/not configured/);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("skips a byte-for-byte identical comparison", async () => {
+    await expect(compareBriefs(oldBrief, oldBrief, context)).resolves.toEqual([]);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("returns a clear rate-limit error without an automatic retry", async () => {
+    request.mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "15" } }));
+    await expect(compareBriefs(oldBrief, newBrief, context)).rejects.toThrow(/usage limit.*15 seconds/);
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("rejects fabricated quotes and values unsupported by the evidence", () => {
@@ -96,17 +88,19 @@ describe("AI comparison", () => {
   });
 
   it("handles incomplete or refused output", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "mock-key");
-    vi.stubEnv("OPENAI_MODEL", "mock-model");
-    create.mockResolvedValueOnce({ status: "incomplete", output_text: "" });
-    await expect(compareBriefs(oldBrief, newBrief, { organisationId: "test", changeSetId: "test" })).rejects.toThrow(/complete comparison/);
+    request.mockResolvedValueOnce(Response.json({
+      choices: [{ finish_reason: "length", message: { content: null } }],
+    }));
+    await expect(compareBriefs(oldBrief, newBrief, context)).rejects.toThrow(/complete comparison/);
+  });
+
+  it("handles a malformed API response", async () => {
+    request.mockResolvedValueOnce(new Response("broken"));
+    await expect(compareBriefs(oldBrief, newBrief, context)).rejects.toThrow(/unreadable response/);
   });
 
   it("gives timeouts a user-facing retry message", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "mock-key");
-    vi.stubEnv("OPENAI_MODEL", "mock-model");
-    const { default: OpenAI } = await import("openai");
-    create.mockRejectedValueOnce(new OpenAI.APIConnectionTimeoutError());
-    await expect(compareBriefs(oldBrief, newBrief, { organisationId: "test", changeSetId: "test" })).rejects.toThrow(/timed out/);
+    request.mockRejectedValueOnce(new DOMException("Elapsed", "TimeoutError"));
+    await expect(compareBriefs(oldBrief, newBrief, context)).rejects.toThrow(/timed out/);
   });
 });

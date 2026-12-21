@@ -31,13 +31,12 @@ Keep credentials in your local environment or Vercel Secrets. The repository inc
 
 ### Demo accounts
 
-| Account | Email | Seed password variable |
-| --- | --- | --- |
-| Alpha Designer | `designer@alpha.example` | `ALPHA_DESIGNER_PASSWORD` |
-| Alpha Reviewer | `reviewer@alpha.example` | `ALPHA_REVIEWER_PASSWORD` |
-| Alpha Marketing | `marketing@alpha.example` | `ALPHA_MARKETING_PASSWORD` |
-| Alpha Sales | `sales@alpha.example` | `ALPHA_SALES_PASSWORD` |
-| Beta Reviewer | `reviewer@beta.example` | `BETA_REVIEWER_PASSWORD` |
+Account	Role	Email	Password
+Alpha Designer	DESIGNER	designer@alpha.example	L-QJtjfdlSdqs2QKwZVojd2a
+Alpha Reviewer	REVIEWER	reviewer@alpha.example	SWX5T7iQT8rL25QPyJ7cvNfE
+Alpha Marketing	MARKETING	marketing@alpha.example	U3abVwLjdMnXikOjp7Ecw4-M
+Beta Reviewer	REVIEWER	reviewer@beta.example	5HhoRhqHF7xHKH5xAhfOBp3v
+
 
 The four assessment accounts are required for seeding. Set `ALPHA_SALES_PASSWORD` before running the seed to include Sales in a fresh database. Sign out between roles or use separate browser profiles. Tabs in the same profile share the application session.
 

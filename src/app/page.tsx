@@ -12,7 +12,7 @@ export default function Home() {
             <p className="technical eyebrow">Brief review for real-estate teams</p>
             <h1 id="hero-title">Every revision,<br className="desktop-break" /> accounted for.</h1>
             <p className="lede">See what changed in a project brief, check the source, and send approved updates to the teams that need them.</p>
-            <Link href="/login" className="primary-action">Open your workspace <span aria-hidden="true">↗</span></Link>
+            <Link href="/projects" className="primary-action">Open your workspace <span aria-hidden="true">↗</span></Link>
           </div>
           <FacadeStudy />
         </section>

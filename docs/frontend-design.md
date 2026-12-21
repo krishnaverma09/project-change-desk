@@ -38,7 +38,7 @@ The host has not provided a legal entity, final terms, retention schedule, effec
 | Colour | 5/5 | Documented forest, ivory and terracotta tokens with Axe contrast checks. |
 | Three.js | 9/10 | Both revisions, WebGL-disabled and reduced-motion paths tested. Device-specific rendering budgets remain unmeasured. |
 | Motion | 9/10 | GSAP interpolates the selected material without an ambient loop. Native CSS handles focus and hover. |
-| Functionality | 10/10 | Existing APIs preserved, automated workflow suite and authenticated browser checks passed. |
+| Functionality | 10/10 | Existing APIs preserved, automated workflow suite and authenticated browser checks passed, including mobile uploads, original download, and failure/retry with both versions preserved. |
 | Responsive design | 10/10 | Eight-width checks, with desktop, tablet and mobile screenshot inspection. |
 | Performance | 5/5 | Landing lab scored 100 after deferring 3D; no field-score claim. |
 | Accessibility | 4/5 | Automated rules and keyboard paths tested; manual assistive-technology and full conformance testing remain. |

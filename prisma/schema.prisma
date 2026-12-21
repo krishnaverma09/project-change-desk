@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  DESIGNER
+  REVIEWER
+  MARKETING
+}
+
+enum Department {
+  MARKETING
+  SALES
+  DESIGN
+  CONSTRUCTION
+}
+
+model Organisation {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  name            String
+  brandColor      String
+  commentRequired Boolean   @default(true)
+  users           User[]
+  projects        Project[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  name           String
+  email          String       @unique
+  passwordHash   String
+  role           Role
+  department     Department?
+  sessions       Session[]
+
+  @@unique([organisationId, id])
+}
+
+model Session {
+  tokenHash      String   @id
+  organisationId String
+  userId         String
+  user           User     @relation(fields: [organisationId, userId], references: [organisationId, id], onDelete: Cascade)
+  expiresAt      DateTime
+
+  @@index([organisationId, userId])
+  @@index([expiresAt])
+}
+
+model Project {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  name           String
+
+  @@unique([organisationId, id])
+}

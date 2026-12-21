@@ -42,3 +42,7 @@ await fetch("/api/projects/project-a/changes/<change-set-id>/decision", {
 - Trace the timeout and retry path. A failed model call preserves the upload. A newer upload supersedes open changes. A late response can only update the same still-processing attempt.
 - Show the model usage log, approximate cost, and onboarding command. Explain that shared queries, organisation settings, and pooling support adding tenants without separate deployments.
 - State the actual build time, any incomplete items, and which checks used live cloud services.
+
+## Implementation record
+
+Local implementation and verification took approximately 0.45 hours of elapsed time after plan approval. The browser walkthrough used a local PostgreSQL instance and a mocked OpenAI response. The Vercel build and protected sign-in page were verified separately.

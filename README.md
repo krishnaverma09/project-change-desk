@@ -2,9 +2,9 @@
 
 A document review workspace for real-estate teams. Designers upload project briefs, Groq identifies changes and quotes the supporting text, and reviewers decide which revisions become current. Marketing and Sales receive in-app notifications for approved changes that affect their departments.
 
-[Protected Vercel Preview](https://project-change-desk-kpvwxiipn-krishnaverma09s-projects.vercel.app) · [Demo walkthrough](#walk-through-the-eight-features)
+[Public Vercel demo](https://project-change-desk-indol.vercel.app/) · [Demo walkthrough](#walk-through-the-eight-features)
 
-The assessment uses fictional briefs and two independent organisations, Alpha and Beta. The Preview requires Vercel access before application sign-in. The live comparison uses Groq. If the assessment requires the provider named in its brief, confirm that the evaluator accepts Groq.
+The assessment uses fictional briefs and two independent organisations, Alpha and Beta. Anyone can open the public demo and use the demo accounts below. Visitors share the public demo's project history. The [protected assessment preview](https://project-change-desk-kpvwxiipn-krishnaverma09s-projects.vercel.app) uses a separate database and requires Vercel access before application sign-in. The live comparison uses Groq. If the assessment requires the provider named in its brief, confirm that the evaluator accepts Groq.
 
 ## Run locally
 
@@ -107,8 +107,8 @@ The last verification passed all **16 Vitest tests**, lint, TypeScript and the p
 ## Deploy to Vercel and Neon
 
 1. Provision a dedicated Neon database. Use the pooled URL for `DATABASE_URL` and the direct URL for `DIRECT_URL`, with Neon's SSL parameters. From a private operator environment, run `npm ci`, `npm run db:deploy`, and `npm run db:seed` against that database. [Prisma on Neon](https://neon.com/docs/guides/prisma)
-2. Link the checkout with `npx vercel@latest link`. Select Node.js 22 and configure `DATABASE_URL`, `GROQ_API_KEY`, and `GROQ_MODEL` for Preview. Store the credential values as Vercel Secrets. Seeding passwords and the direct migration URL are only needed by the operator. [Vercel environment variables](https://vercel.com/docs/environment-variables)
-3. Enable Deployment Protection and run `npx vercel@latest deploy` for a restricted Preview. Use the generated URL for the evaluator. Share any demo credentials through a private channel. [Vercel CLI deployment](https://vercel.com/docs/cli/deploying-from-cli) · [Deployment Protection](https://vercel.com/docs/deployment-protection)
+2. Link the checkout with `npx vercel@latest link`. Select Node.js 22 and configure `DATABASE_URL`, `GROQ_API_KEY`, and `GROQ_MODEL` for each deployed environment. Use separate databases for Production and Preview. Store the credential values as Vercel Secrets. Seeding passwords and the direct migration URL are only needed by the operator. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+3. Set Vercel Authentication to **Standard Protection**. Run `npx vercel@latest deploy --prod` for the public production domain or `npx vercel@latest deploy` for a restricted Preview. [Vercel CLI deployment](https://vercel.com/docs/cli/deploying-from-cli) · [Deployment Protection](https://vercel.com/docs/deployment-protection)
 4. Check `/api/health`, which returns `200` when it can reach PostgreSQL and `503` when it cannot. Sign in and verify the tenant baselines before the live walkthrough. Check the `comparison_token_usage` log after a comparison.
 
 [vercel.json](vercel.json) defines the build and function region. The comparison routes have 60-second function limits. Migrations and seeding run separately from the Vercel build.
